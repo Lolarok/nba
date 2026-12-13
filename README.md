@@ -31,9 +31,8 @@ proprietarie** calcolate automaticamente.
 | **OGMS** — Off-Ball Gravity & Movement Score | `(PPP_Medio_OffBall × Frequenza_Totale_OffBall) × Miglia_Percorse_Attacco × (Punti_Catch_And_Shoot / Tocchi_Totali)` — OffBall = Spot-Up + Cut + Off-Screen |
 | **DADR** — Defensive Activity & Deterrence Rate | `((Tiri_Contestati + 1.5 × Deflections) / Minuti) × (1 − Diff_FG_Pct_Concessa)` |
 
-Le formule sono implementate **identiche** in tre punti: nel frontend (`app/app.js`,
-`computeMetrics`), nello script di aggiornamento (`scripts/update_nba_stats.py`,
-`compute_metrics`) e nel generatore dei dati demo (`scripts/generate_demo_data.py`).
+Le formule sono implementate nel frontend (`app.js`, `computeMetrics`) e nel
+generatore dei dati demo (`generate_demo_data.py`).
 
 ## Struttura del repository
 
@@ -43,12 +42,11 @@ Le formule sono implementate **identiche** in tre punti: nel frontend (`app/app.
 ├── app.js                      # logica: filtri, tabella, drawer, grafici Chart.js
 ├── data/
 │   └── nba_stats.json          # dati (demo realistico ora; nba_api dopo il primo run)
-├── scripts/
-│   ├── update_nba_stats.py     # aggiornamento dati via nba_api (GitHub Actions)
-│   ├── generate_demo_data.py   # generatore dataset demo (15 giocatori)
-│   └── build_app.py            # assembla l'index.html single-file in download/
+├── update_nba_stats.py         # aggiornamento dati via nba_api (GitHub Actions)
+├── generate_demo_data.py       # generatore dataset demo (15 giocatori)
+├── build_app.py                # assembla l'index.html single-file in download/
 ├── .github/workflows/
-│   └── daily_nba_update.yml    # workflow giornaliero 08:00 UTC
+│   └── daily-nba-update.yml    # workflow giornaliero 08:00 UTC
 ├── requirements.txt
 └── README.md
 ```
@@ -68,11 +66,11 @@ python -m http.server 8080
 
 ## Aggiornamento automatico (GitHub Actions)
 
-Il workflow `.github/workflows/daily_nba_update.yml` gira **ogni giorno alle 08:00 UTC**
+Il workflow `.github/workflows/daily-nba-update.yml` gira **ogni giorno alle 08:00 UTC**
 (anche manualmente da *Actions → Daily NBA Stats Update → Run workflow*):
 
 1. installa `nba_api` e `pandas`;
-2. esegue `scripts/update_nba_stats.py`, che scarica da NBA.com:
+2. esegue `update_nba_stats.py`, che scarica da NBA.com:
    - `SynergyPlayTypes` (5 Play Type offensivi, per giocatore);
    - `LeagueDashPlayerStats` (base + difesa);
    - Player Tracking (`LeagueDashPtStats` / `PlayerDashPtPass`);
@@ -94,7 +92,7 @@ Aggiornamento manuale:
 
 ```bash
 pip install -r requirements.txt
-python scripts/update_nba_stats.py --season 2026-27 --pause 2 --top 120
+python update_nba_stats.py --season 2026-27 --pause 2 --top 120
 ```
 
 ## Dataset demo
