@@ -55,6 +55,11 @@ jobs:
                       players = summary.get("boxscore", {}).get("players", [])
                       print(f"boxscore teams={len(players)}")
                       for team in players[:1]:
+                          print(
+                              "boxscore team keys="
+                              f"{list(team)}; team identity keys="
+                              f"{list(team.get('team', {}))}"
+                          )
                           for category in team.get("statistics", [])[:1]:
                               athletes = category.get("athletes", [])
                               print(
@@ -64,6 +69,10 @@ jobs:
                                   f"{list(athletes[0]) if athletes else []}"
                               )
                               if athletes:
+                                  print(
+                                      "sample athlete identity keys="
+                                      f"{list(athletes[0].get('athlete', {}))}"
+                                  )
                                   print(
                                       "sample stat labels="
                                       f"{category.get('labels', [])}; "
