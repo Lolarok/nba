@@ -150,8 +150,9 @@ function renderUpdatedBadge() {
   const meta = state.data.meta;
   const d = new Date(meta.lastUpdated);
   const ok = !Number.isNaN(d.getTime());
+  const sourceLabel = meta.source === "demo" ? " · dati demo" : meta.source === "espn_api" ? " · ESPN" : "";
   $("#updatedTxt").textContent = ok
-    ? `Aggiornato: ${d.toLocaleDateString("it-IT", { day: "2-digit", month: "short" })} ${d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}${meta.source === "demo" ? " · dati demo" : ""}`
+    ? `Aggiornato: ${d.toLocaleDateString("it-IT", { day: "2-digit", month: "short" })} ${d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}${sourceLabel}`
     : "—";
   $("#updatedBadge").classList.toggle("demo", meta.source === "demo");
 }

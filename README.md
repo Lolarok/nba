@@ -41,13 +41,12 @@ generatore dei dati demo (`generate_demo_data.py`).
 ├── style.css                   # tema dark
 ├── app.js                      # logica: filtri, tabella, drawer, grafici Chart.js
 ├── data/
-│   └── nba_stats.json          # dati (demo realistico ora; nba_api dopo il primo run)
-├── update_nba_stats.py         # aggiornamento dati via nba_api (GitHub Actions)
+│   └── nba_stats.json          # dati demo ora; box score ESPN dopo il primo run
+├── update_nba_stats.py         # aggiornamento dati via API ESPN pubblica
 ├── generate_demo_data.py       # generatore dataset demo (15 giocatori)
 ├── build_app.py                # assembla l'index.html single-file in download/
 ├── .github/workflows/
 │   └── daily-nba-update.yml    # workflow giornaliero 08:00 UTC
-├── requirements.txt
 └── README.md
 ```
 
@@ -69,30 +68,28 @@ python -m http.server 8080
 Il workflow `.github/workflows/daily-nba-update.yml` gira **ogni giorno alle 08:00 UTC**
 (anche manualmente da *Actions → Daily NBA Stats Update → Run workflow*):
 
-1. installa `nba_api` e `pandas`;
-2. esegue `update_nba_stats.py`, che scarica da NBA.com:
-   - `SynergyPlayTypes` (5 Play Type offensivi, per giocatore);
-   - `LeagueDashPlayerStats` (base + difesa);
-   - Player Tracking (`LeagueDashPtStats` / `PlayerDashPtPass`);
-3. calcola le 3 metriche proprietarie e riscrive `data/nba_stats.json`
-   (scrittura **atomica**);
-4. verifica l'integrità del JSON e, se ci sono cambiamenti, fa commit + push.
+1. interroga l'API pubblica ESPN per i calendari giornalieri e i box score delle
+   partite NBA completate nella stagione;
+2. aggrega le statistiche per partita in medie stagionali e ultime 5/10 partite;
+3. riscrive `data/nba_stats.json` con scrittura **atomica**;
+4. verifica il JSON e, se ci sono cambiamenti, fa commit + push.
+
+L'aggiornamento non richiede chiavi API né runner self-hosted. ESPN fornisce qui
+le statistiche di base dei box score; Play Type, tracking e metriche proprietarie
+restano non disponibili (nulli) finché non viene collegata una fonte adatta.
 
 ### Robustezza anti-blocco
 
-- **Rate limit**: pausa configurabile (`--pause`, default 2s) tra tutte le chiamate;
-- **Retry con backoff esponenziale** (4 tentativi: 3s → 6s → 12s → 24s);
-- **Fallback sicuro**: se NBA.com blocca temporaneamente le richieste, lo script
-  **mantiene lo snapshot esistente** (aggiornando solo `meta.lastError`) ed esce con
-  codice 0, così il workflow non fallisce e l'app continua a funzionare con gli
-  ultimi dati validi;
+- **Rate limit**: pausa configurabile tra le richieste seriali;
+- **Retry con backoff esponenziale** (4 tentativi);
+- **Fallback sicuro**: se ESPN non risponde o i dati sono incompleti, lo script
+  lascia intatto lo snapshot esistente e termina con errore;
 - **Validazione**: il JSON viene ricontrollato prima del commit.
 
 Aggiornamento manuale:
 
 ```bash
-pip install -r requirements.txt
-python update_nba_stats.py --season 2026-27 --pause 2 --top 120
+python update_nba_stats.py --season 2026-27 --pause 0.1 --top 120
 ```
 
 ## Dataset demo
@@ -105,9 +102,8 @@ Mitchell, Durant (Houston), Cunningham, Brown. Include le varianti per periodo
 per le variazioni nelle card.
 
 > Nota: i numeri del dataset demo sono generati per essere plausibili e navigabili,
-> non sono statistiche ufficiali. Dopo il primo run del workflow su GitHub i dati
-> reali sostituiranno progressivamente quelli demo (lo script conserva
-> `metricsPrev` per le variazioni settimanali).
+> non sono statistiche ufficiali. Dopo un run riuscito, saranno sostituiti dai
+> box score ESPN; il badge di aggiornamento indica la fonte dei dati.
 
 ## Pubblicazione su GitHub
 
@@ -130,6 +126,6 @@ git push -u origin main
 ## Note tecniche
 
 - Frontend vanilla (HTML/CSS/JS) + **Chart.js 4** via CDN per radar e bar chart;
-- `meta.source` distingue i dati demo (`demo`) da quelli reali (`nba_api`);
+- `meta.source` distingue i dati demo (`demo`) da quelli ESPN (`espn_api`);
 - il badge "Aggiornato" mostra data/ora UTC dell'ultimo aggiornamento;
 - licenza: MIT.
