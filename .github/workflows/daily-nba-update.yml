@@ -32,9 +32,14 @@ jobs:
                   return None
 
           scoreboard = get(
-              "scoreboard",
-              f"{base}/scoreboard?dates=20261020-20261213&limit=1000",
+              "scoreboard one day",
+              f"{base}/scoreboard?dates=20261212&limit=1000",
           )
+          range_scoreboard = get(
+              "scoreboard one week",
+              f"{base}/scoreboard?dates=20261206-20261212&limit=1000",
+          )
+          scoreboard = range_scoreboard or scoreboard
           if scoreboard:
               events = scoreboard.get("events", [])
               print(f"season-to-date scoreboard events={len(events)}")
