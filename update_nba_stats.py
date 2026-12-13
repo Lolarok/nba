@@ -17,7 +17,7 @@ def season_now():
     y=now.year if now.month>=10 else now.year-1
     return f"{y}-{str(y+1)[2:]}"
 
-def fetch_stats(season, last_n, pause):
+def fetch_stats(season, last_n, pause, timeout):
     from nba_api.stats.endpoints import leaguedashplayerstats
     def request():
         return leaguedashplayerstats.LeagueDashPlayerStats(
@@ -25,6 +25,7 @@ def fetch_stats(season, last_n, pause):
             season_type_all_star="Regular Season",
             per_mode_detailed="PerGame",
             last_n_games=last_n,
+            timeout=timeout,
         ).get_data_frames()[0]
     error=None
     for attempt in range(4):
@@ -77,15 +78,18 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--season",default=season_now())
     ap.add_argument("--pause",type=float,default=1.5)
+    ap.add_argument("--timeout",type=float,default=90)
     ap.add_argument("--top",type=int,default=400)
     ap.add_argument("--dry-run",action="store_true")
     args=ap.parse_args()
     logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
     try:
-        season_df=fetch_stats(args.season,0,args.pause)
+        if args.timeout <= 0:
+            raise ValueError("--timeout must be positive")
+        season_df=fetch_stats(args.season,0,args.pause,args.timeout)
         season=build_period(season_df)
-        l10=build_period(fetch_stats(args.season,10,args.pause))
-        l5=build_period(fetch_stats(args.season,5,args.pause))
+        l10=build_period(fetch_stats(args.season,10,args.pause,args.timeout))
+        l5=build_period(fetch_stats(args.season,5,args.pause,args.timeout))
         if len(season)<50:
             raise RuntimeError(f"Only {len(season)} season player rows; refusing to publish")
         players=[]

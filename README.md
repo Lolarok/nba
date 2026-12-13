@@ -81,11 +81,11 @@ Il workflow `.github/workflows/daily-nba-update.yml` gira **ogni giorno alle 08:
 ### Robustezza anti-blocco
 
 - **Rate limit**: pausa configurabile (`--pause`, default 2s) tra tutte le chiamate;
-- **Retry con backoff esponenziale** (4 tentativi: 3s → 6s → 12s → 24s);
-- **Fallback sicuro**: se NBA.com blocca temporaneamente le richieste, lo script
-  **mantiene lo snapshot esistente** (aggiornando solo `meta.lastError`) ed esce con
-  codice 0, così il workflow non fallisce e l'app continua a funzionare con gli
-  ultimi dati validi;
+- **Retry con backoff esponenziale** (4 tentativi, timeout configurabile per
+  richiesta; il workflow usa 90 secondi);
+- **Fallback sicuro**: se NBA.com non risponde, lo script mantiene lo snapshot
+  esistente e termina con errore, così Actions segnala che i dati non sono stati
+  aggiornati invece di indicare un falso successo;
 - **Validazione**: il JSON viene ricontrollato prima del commit.
 
 Aggiornamento manuale:
