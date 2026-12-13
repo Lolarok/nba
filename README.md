@@ -69,14 +69,30 @@ python -m http.server 8080
 Il workflow `.github/workflows/daily-nba-update.yml` gira **ogni giorno alle 08:00 UTC**
 (anche manualmente da *Actions → Daily NBA Stats Update → Run workflow*):
 
-1. installa `nba_api` e `pandas`;
-2. esegue `update_nba_stats.py`, che scarica da NBA.com:
+1. gira su un runner Linux self-hosted con etichetta `nba-stats`, necessario perché
+   i runner GitHub-hosted non riescono a raggiungere `stats.nba.com`;
+2. installa `nba_api` e `pandas`;
+3. esegue `update_nba_stats.py`, che scarica da NBA.com:
    - `SynergyPlayTypes` (5 Play Type offensivi, per giocatore);
    - `LeagueDashPlayerStats` (base + difesa);
    - Player Tracking (`LeagueDashPtStats` / `PlayerDashPtPass`);
-3. calcola le 3 metriche proprietarie e riscrive `data/nba_stats.json`
+4. calcola le 3 metriche proprietarie e riscrive `data/nba_stats.json`
    (scrittura **atomica**);
-4. verifica l'integrità del JSON e, se ci sono cambiamenti, fa commit + push.
+5. verifica l'integrità del JSON e, se ci sono cambiamenti, fa commit + push.
+
+### Configurazione runner
+
+Su una macchina Linux x64 sempre accesa e con accesso HTTPS a `stats.nba.com`:
+
+1. apri **Settings → Actions → Runners → New self-hosted runner** nel repository
+   e segui le istruzioni GitHub per Linux;
+2. durante la configurazione aggiungi l'etichetta `nba-stats` oltre a quelle
+   predefinite (`self-hosted`, `linux`, `x64`);
+3. installa e avvia il runner come servizio, così Actions può usarlo anche per
+   l'esecuzione giornaliera.
+
+Il runner esegue codice con permessi di scrittura sul repository: usalo solo con
+workflow fidati, non per eseguire workflow inviati da pull request non fidate.
 
 ### Robustezza anti-blocco
 
