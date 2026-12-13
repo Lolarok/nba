@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, nba-stats]
     timeout-minutes: 30
     steps:
       - name: Checkout repository
@@ -35,7 +35,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Fetch verified NBA season stats
-        run: python update_nba_stats.py --pause 1.5 --top 400
+        run: python update_nba_stats.py --pause 1.5 --timeout 90 --top 400
       - name: Validate real data snapshot
         run: |
           python - <<'PY'

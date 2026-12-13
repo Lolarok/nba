@@ -69,23 +69,39 @@ python -m http.server 8080
 Il workflow `.github/workflows/daily-nba-update.yml` gira **ogni giorno alle 08:00 UTC**
 (anche manualmente da *Actions → Daily NBA Stats Update → Run workflow*):
 
-1. installa `nba_api` e `pandas`;
-2. esegue `update_nba_stats.py`, che scarica da NBA.com:
+1. gira su un runner Linux self-hosted con etichetta `nba-stats`, necessario perché
+   i runner GitHub-hosted non riescono a raggiungere `stats.nba.com`;
+2. installa `nba_api` e `pandas`;
+3. esegue `update_nba_stats.py`, che scarica da NBA.com:
    - `SynergyPlayTypes` (5 Play Type offensivi, per giocatore);
    - `LeagueDashPlayerStats` (base + difesa);
    - Player Tracking (`LeagueDashPtStats` / `PlayerDashPtPass`);
-3. calcola le 3 metriche proprietarie e riscrive `data/nba_stats.json`
+4. calcola le 3 metriche proprietarie e riscrive `data/nba_stats.json`
    (scrittura **atomica**);
-4. verifica l'integrità del JSON e, se ci sono cambiamenti, fa commit + push.
+5. verifica l'integrità del JSON e, se ci sono cambiamenti, fa commit + push.
+
+### Configurazione runner
+
+Su una macchina Linux x64 sempre accesa e con accesso HTTPS a `stats.nba.com`:
+
+1. apri **Settings → Actions → Runners → New self-hosted runner** nel repository
+   e segui le istruzioni GitHub per Linux;
+2. durante la configurazione aggiungi l'etichetta `nba-stats` oltre a quelle
+   predefinite (`self-hosted`, `linux`, `x64`);
+3. installa e avvia il runner come servizio, così Actions può usarlo anche per
+   l'esecuzione giornaliera.
+
+Il runner esegue codice con permessi di scrittura sul repository: usalo solo con
+workflow fidati, non per eseguire workflow inviati da pull request non fidate.
 
 ### Robustezza anti-blocco
 
 - **Rate limit**: pausa configurabile (`--pause`, default 2s) tra tutte le chiamate;
-- **Retry con backoff esponenziale** (4 tentativi: 3s → 6s → 12s → 24s);
-- **Fallback sicuro**: se NBA.com blocca temporaneamente le richieste, lo script
-  **mantiene lo snapshot esistente** (aggiornando solo `meta.lastError`) ed esce con
-  codice 0, così il workflow non fallisce e l'app continua a funzionare con gli
-  ultimi dati validi;
+- **Retry con backoff esponenziale** (4 tentativi, timeout configurabile per
+  richiesta; il workflow usa 90 secondi);
+- **Fallback sicuro**: se NBA.com non risponde, lo script mantiene lo snapshot
+  esistente e termina con errore, così Actions segnala che i dati non sono stati
+  aggiornati invece di indicare un falso successo;
 - **Validazione**: il JSON viene ricontrollato prima del commit.
 
 Aggiornamento manuale:
