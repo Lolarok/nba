@@ -24,7 +24,6 @@ def fetch_stats(season, last_n, pause):
             season=season,
             season_type_all_star="Regular Season",
             per_mode_detailed="PerGame",
-            measure_type="Base",
             last_n_games=last_n,
         ).get_data_frames()[0]
     error=None
@@ -83,7 +82,8 @@ def main():
     args=ap.parse_args()
     logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
     try:
-        season=build_period(fetch_stats(args.season,0,args.pause))
+        season_df=fetch_stats(args.season,0,args.pause)
+        season=build_period(season_df)
         l10=build_period(fetch_stats(args.season,10,args.pause))
         l5=build_period(fetch_stats(args.season,5,args.pause))
         if len(season)<50:
@@ -97,12 +97,7 @@ def main():
                 "l10":p10 if p10 else dict(b,gp=0,min=None,pts=None,reb=None,ast=None,ts=None),
                 "l5":p5 if p5 else dict(b,gp=0,min=None,pts=None,reb=None,ast=None,ts=None)}})
         # Get names/team/position from the same verified season endpoint.
-        from nba_api.stats.endpoints import leaguedashplayerstats
-        df=leaguedashplayerstats.LeagueDashPlayerStats(
-            season=args.season,season_type_all_star="Regular Season",
-            per_mode_detailed="PerGame",measure_type="Base",last_n_games=0
-        ).get_data_frames()[0]
-        info={int(r["PLAYER_ID"]):r for _,r in df.iterrows()}
+        info={int(r["PLAYER_ID"]):r for _,r in season_df.iterrows()}
         for p in players:
             r=info[p["id"]]
             p["name"]=str(r["PLAYER_NAME"]).strip()
