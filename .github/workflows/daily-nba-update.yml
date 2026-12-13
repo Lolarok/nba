@@ -31,22 +31,39 @@ jobs:
                   print(f"{label}: FAILED: {exc}")
                   return None
 
-          scoreboard = get("scoreboard", f"{base}/scoreboard?limit=5")
+          scoreboard = get(
+              "scoreboard",
+              f"{base}/scoreboard?dates=20261020-20261213&limit=1000",
+          )
           if scoreboard:
               events = scoreboard.get("events", [])
-              print(f"scoreboard events={len(events)}")
-              if events:
-                  event_id = events[0].get("id")
-                  get("game summary", f"{base}/summary?event={event_id}")
+              print(f"season-to-date scoreboard events={len(events)}")
+              completed = [
+                  event for event in events
+                  if event.get("status", {}).get("type", {}).get("completed")
+              ]
+              print(f"completed games={len(completed)}")
+              if completed:
+                  event_id = completed[-1].get("id")
+                  summary = get("game summary", f"{base}/summary?event={event_id}")
+                  if summary:
+                      players = summary.get("boxscore", {}).get("players", [])
+                      print(f"boxscore teams={len(players)}")
+                      for team in players[:1]:
+                          for category in team.get("statistics", [])[:1]:
+                              athletes = category.get("athletes", [])
+                              print(
+                                  "boxscore category keys="
+                                  f"{list(category)}; "
+                                  f"first athlete keys="
+                                  f"{list(athletes[0]) if athletes else []}"
+                              )
+                              if athletes:
+                                  print(
+                                      "sample stat labels="
+                                      f"{category.get('labels', [])}; "
+                                      f"values={athletes[0].get('stats', [])}"
+                                  )
 
           get("league statistics", f"{base}/statistics")
-          get(
-              "athlete statistics",
-              f"{base}/athletes/1966/statistics?season=2026",
-          )
-          get(
-              "core athlete statistics",
-              "https://sports.core.api.espn.com/v2/sports/basketball/"
-              "leagues/nba/seasons/2026/athletes/1966/statistics?lang=en&region=us",
-          )
           PY
